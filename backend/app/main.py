@@ -1,6 +1,9 @@
 import logging
 
 from fastapi import FastAPI, HTTPException
+from .routers import predictions
+from .schemas import RootResponse, HealthResponse
+from .services.prediction_service import load_model
 
 from .config import (
     APP_NAME,
@@ -25,8 +28,14 @@ app = FastAPI(
     )
 )
 
+app.include_router(predictions.router)
 
-@app.get("/", tags=["System"])
+
+@app.get(
+    "/",
+    tags=["System"],
+    response_model=RootResponse
+)
 def root():
     """Return basic application information."""
 
@@ -38,7 +47,11 @@ def root():
     }
 
 
-@app.get("/health", tags=["System"])
+@app.get(
+    "/health",
+    tags=["System"],
+    response_model=HealthResponse
+)
 def health_check():
     """Check backend and database availability."""
 
@@ -63,6 +76,17 @@ def health_check():
             status_code=503,
             detail="Required application resources unavailable."
         )
+
+    try:
+        load_model()
+
+    except Exception as exc:
+        logger.exception("Model loading failed.")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Model unavailable."
+        ) from exc
 
     return {
         "status": "healthy",
