@@ -83,18 +83,45 @@ try:
         daily_df = pd.DataFrame(stats["daily_activity"])
 
         if not daily_df.empty:
-            fig = px.bar(
+
+            daily_df["date"] = pd.to_datetime(
+                daily_df["date"]
+            )
+
+            daily_df = daily_df.sort_values("date")
+
+            daily_df["formatted_date"] = (
+                daily_df["date"].dt.strftime("%Y. %m. %d.")
+            )
+
+            fig = px.line(
                 daily_df,
-                x="date",
+                x="formatted_date",
                 y="prediction_count",
-                color_discrete_sequence=["#60A5FA"],
+                markers=True,
+                color_discrete_sequence=["#2563EB"],
                 labels={
-                    "date": "Date",
+                    "formatted_date": "Date",
                     "prediction_count": "Predictions"
                 }
             )
 
-            st.plotly_chart(fig, use_container_width=True)
+            fig.update_traces(
+                line=dict(width=3),
+                marker=dict(size=8)
+            )
+
+            fig.update_xaxes(type="category")
+
+            fig.update_yaxes(
+                rangemode="tozero",
+                dtick=1
+            )
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
 
         else:
             st.info("No activity available.")
@@ -117,7 +144,9 @@ try:
         df["created_at"] = pd.to_datetime(
             df["created_at"],
             utc=True
-        ).dt.strftime("%Y-%m-%d %H:%M:%S")
+        ).dt.tz_convert("Europe/Budapest").dt.strftime(
+    "%Y. %m. %d. %H:%M:%S"
+)
 
         st.dataframe(
             df,
@@ -136,7 +165,7 @@ try:
                 "model_name": "Model",
                 "model_version": "Version",
                 "backend_instance": "Backend Instance",
-                "created_at": "Created At (UTC)"
+                "created_at": "Created At (CET/CEST)"
             }
         )
 
