@@ -1,0 +1,136 @@
+version: "3.8"
+
+services:
+  database:
+    image: aszenas/house-price-database:1.0.0
+
+    environment:
+      POSTGRES_DB: house_price_db
+      POSTGRES_USER: house_price_user
+      POSTGRES_PASSWORD_FILE: /run/secrets/house_price_db_password
+
+    secrets:
+      - house_price_db_password
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - database_network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    deploy:
+      replicas: 1
+
+      placement:
+        constraints:
+          - node.role == manager
+
+      restart_policy:
+        condition: any
+        delay: 5s
+
+  backend:
+    image: aszenas/house-price-backend:1.0.0
+
+    environment:
+      POSTGRES_HOST: database
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: house_price_db
+      POSTGRES_USER: house_price_user
+      POSTGRES_PASSWORD_FILE: /run/secrets/house_price_db_password
+
+    secrets:
+      - house_price_db_password
+
+    networks:
+      - frontend_network
+      - database_network
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=8)"
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+
+    deploy:
+      replicas: 2
+      endpoint_mode: vip
+
+      restart_policy:
+        condition: any
+        delay: 5s
+
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+
+  frontend:
+    image: aszenas/house-price-frontend:1.0.0
+
+    environment:
+      BACKEND_URL: http://backend:8000
+
+    ports:
+      - target: 8501
+        published: 8501
+        protocol: tcp
+        mode: ingress
+
+    networks:
+      - frontend_network
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=5)"
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+    deploy:
+      replicas: 2
+      endpoint_mode: vip
+
+      restart_policy:
+        condition: any
+        delay: 5s
+
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+
+networks:
+  frontend_network:
+    driver: overlay
+
+  database_network:
+    driver: overlay
+
+volumes:
+  postgres_data:
+    driver: local
+
+secrets:
+  house_price_db_password:
+    external: true
