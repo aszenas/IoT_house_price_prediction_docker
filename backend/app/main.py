@@ -1,0 +1,73 @@
+import logging
+
+from fastapi import FastAPI, HTTPException
+
+from .config import (
+    APP_NAME,
+    APP_VERSION,
+    BACKEND_INSTANCE,
+    MODEL_PATH,
+    MODEL_METADATA_PATH
+)
+
+from .database import check_database_connection
+
+
+logger = logging.getLogger(__name__)
+
+app = FastAPI(
+    title=APP_NAME,
+    version=APP_VERSION,
+    description=(
+        "REST API for house price prediction, "
+        "dataset analytics, model performance "
+        "and prediction history."
+    )
+)
+
+
+@app.get("/", tags=["System"])
+def root():
+    """Return basic application information."""
+
+    return {
+        "application": APP_NAME,
+        "version": APP_VERSION,
+        "documentation": "/docs",
+        "backend_instance": BACKEND_INSTANCE
+    }
+
+
+@app.get("/health", tags=["System"])
+def health_check():
+    """Check backend and database availability."""
+
+    try:
+        database_available = check_database_connection()
+
+    except Exception:
+        logger.exception("Database health check failed.")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection unavailable."
+        )
+
+    model_files_available = (
+        MODEL_PATH.is_file()
+        and MODEL_METADATA_PATH.is_file()
+    )
+
+    if not database_available or not model_files_available:
+        raise HTTPException(
+            status_code=503,
+            detail="Required application resources unavailable."
+        )
+
+    return {
+        "status": "healthy",
+        "database": "connected",
+        "model_artifacts": "available",
+        "version": APP_VERSION,
+        "backend_instance": BACKEND_INSTANCE
+    }
