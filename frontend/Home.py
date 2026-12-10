@@ -108,4 +108,3 @@ try:
 
 except Exception as exc:
     st.error("The frontend could not connect to the backend API.")
-    st.exception(exc)

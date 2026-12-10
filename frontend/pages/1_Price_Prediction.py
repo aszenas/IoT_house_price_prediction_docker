@@ -2,6 +2,11 @@ import streamlit as st
 from services.api_client import create_prediction
 
 st.title("Price Prediction")
+st.caption(
+    "Educational demonstration based on historical "
+    "King County sales data from 2014–2015. "
+    "Not a current market valuation."
+)
 st.caption("Enter the property characteristics to estimate the sale price.")
 
 with st.form("prediction_form"):
@@ -60,4 +65,3 @@ if submitted:
 
     except Exception as exc:
         st.error("Prediction failed.")
-        st.exception(exc)
