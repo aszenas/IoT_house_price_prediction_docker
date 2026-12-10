@@ -81,7 +81,7 @@ services:
         failure_action: rollback
 
   frontend:
-    image: aszenas/house-price-frontend:1.0.0
+    image: aszenas/house-price-frontend:1.0.2
 
     environment:
       BACKEND_URL: http://backend:8000

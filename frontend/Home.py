@@ -11,7 +11,6 @@ st.set_page_config(
     layout="wide"
 )
 
-
 def inject_custom_css():
     st.markdown(
         """
@@ -39,6 +38,7 @@ inject_custom_css()
 
 st.title("House Price Prediction Platform")
 st.caption("Simple ML-powered real estate analytics and prediction dashboard")
+st.caption("Application version: 1.0.2")
 
 try:
     health = get_health()
