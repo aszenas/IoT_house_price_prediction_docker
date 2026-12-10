@@ -31,3 +31,7 @@ logs/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+
+# Generated ML artifacts
+backend/artifacts/
+ml/results/
