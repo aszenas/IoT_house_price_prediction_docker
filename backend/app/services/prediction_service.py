@@ -176,3 +176,68 @@ def get_predictions(limit: int, offset: int):
             )
 
             return cursor.fetchall()
+
+
+def get_prediction_statistics():
+    """Retrieve aggregated prediction statistics."""
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+
+            # Overall prediction statistics
+            cursor.execute("""
+                SELECT
+                    COUNT(*) AS total_predictions,
+                    COUNT(DISTINCT backend_instance)
+                        AS backend_instances,
+                    AVG(predicted_price)
+                        AS average_predicted_price,
+                    MIN(predicted_price)
+                        AS min_predicted_price,
+                    MAX(predicted_price)
+                        AS max_predicted_price,
+                    AVG(inference_time_ms)
+                        AS average_inference_time_ms,
+                    MIN(inference_time_ms)
+                        AS min_inference_time_ms,
+                    MAX(inference_time_ms)
+                        AS max_inference_time_ms
+                FROM inference_logs;
+            """)
+
+            summary = cursor.fetchone()
+
+            # Predictions grouped by backend instance
+            cursor.execute("""
+                SELECT
+                    backend_instance,
+                    COUNT(*) AS prediction_count,
+                    AVG(inference_time_ms)
+                        AS average_inference_time_ms
+                FROM inference_logs
+                GROUP BY backend_instance
+                ORDER BY prediction_count DESC;
+            """)
+
+            by_backend = cursor.fetchall()
+
+            # Daily prediction activity (UTC)
+            cursor.execute("""
+                SELECT
+                    (created_at AT TIME ZONE 'UTC')::date
+                        AS date,
+                    COUNT(*) AS prediction_count,
+                    AVG(predicted_price)
+                        AS average_predicted_price
+                FROM inference_logs
+                GROUP BY 1
+                ORDER BY 1;
+            """)
+
+            daily_activity = cursor.fetchall()
+
+    return {
+        "summary": summary,
+        "by_backend": by_backend,
+        "daily_activity": daily_activity
+    }

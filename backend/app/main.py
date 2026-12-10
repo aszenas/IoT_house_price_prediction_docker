@@ -1,7 +1,7 @@
 import logging
 
 from fastapi import FastAPI, HTTPException
-from .routers import predictions
+from .routers import predictions, dataset, models
 from .schemas import RootResponse, HealthResponse
 from .services.prediction_service import load_model
 
@@ -29,6 +29,8 @@ app = FastAPI(
 )
 
 app.include_router(predictions.router)
+app.include_router(dataset.router)
+app.include_router(models.router)
 
 
 @app.get(

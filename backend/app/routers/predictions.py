@@ -6,14 +6,15 @@ from fastapi import APIRouter, HTTPException, Query
 from ..schemas import (
     PredictionRequest,
     PredictionResponse,
-    PredictionHistoryItem
+    PredictionHistoryItem,
+    PredictionStatisticsResponse
 )
 
 from ..services.prediction_service import (
     create_prediction,
-    get_predictions
+    get_predictions,
+    get_prediction_statistics
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -67,3 +68,13 @@ def prediction_history(
     """Retrieve previously saved predictions."""
 
     return get_predictions(limit, offset)
+
+
+@router.get(
+    "/predictions/statistics",
+    response_model=PredictionStatisticsResponse
+)
+def prediction_statistics():
+    """Retrieve aggregated prediction statistics."""
+
+    return get_prediction_statistics()

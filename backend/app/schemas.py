@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -51,3 +51,149 @@ class PredictionResponse(BaseModel):
 
 class PredictionHistoryItem(PredictionResponse):
     input_features: PredictionRequest
+
+class PredictionStatisticsSummary(BaseModel):
+    total_predictions: int
+    backend_instances: int
+
+    average_predicted_price: float | None
+    min_predicted_price: float | None
+    max_predicted_price: float | None
+
+    average_inference_time_ms: float | None
+    min_inference_time_ms: float | None
+    max_inference_time_ms: float | None
+
+
+class BackendStatistics(BaseModel):
+    backend_instance: str
+    prediction_count: int
+    average_inference_time_ms: float
+
+
+class DailyPredictionStatistics(BaseModel):
+    date: date
+    prediction_count: int
+    average_predicted_price: float
+
+
+class PredictionStatisticsResponse(BaseModel):
+    summary: PredictionStatisticsSummary
+    by_backend: list[BackendStatistics]
+    daily_activity: list[DailyPredictionStatistics]
+
+class PropertyRecord(BaseModel):
+    sample_id: int
+    property_id: int
+    sale_date: date
+    price: float
+    bedrooms: int
+    bathrooms: float
+    sqft_living: int
+    sqft_lot: int
+    floors: float
+    waterfront: bool
+    view: int
+    condition: int
+    grade: int
+    sqft_above: int
+    sqft_basement: int
+    yr_built: int
+    yr_renovated: int
+    zipcode: str
+    lat: float
+    long: float
+    sqft_living15: int
+    sqft_lot15: int
+    split_type: str
+
+
+class DatasetResponse(BaseModel):
+    total: int
+    limit: int
+    offset: int
+    records: list[PropertyRecord]
+
+class DatasetSummary(BaseModel):
+    total_records: int
+    unique_properties: int
+    unique_zipcodes: int
+    average_price: float | None
+    min_price: float | None
+    max_price: float | None
+    median_price: float | None
+    average_living_area: float | None
+    average_bedrooms: float | None
+    average_bathrooms: float | None
+
+
+class DatasetSplitStatistics(BaseModel):
+    split_type: str
+    sample_count: int
+    average_price: float
+
+
+class ZipcodeStatistics(BaseModel):
+    zipcode: str
+    sample_count: int
+    average_price: float
+    average_living_area: float
+
+
+class BedroomStatistics(BaseModel):
+    bedrooms: int
+    sample_count: int
+    average_price: float
+
+
+class PriceDistributionItem(BaseModel):
+    price_from: int
+    sample_count: int
+
+
+class DatasetStatisticsResponse(BaseModel):
+    summary: DatasetSummary
+    by_split: list[DatasetSplitStatistics]
+    by_zipcode: list[ZipcodeStatistics]
+    by_bedrooms: list[BedroomStatistics]
+    price_distribution: list[PriceDistributionItem]
+
+class ModelRecord(BaseModel):
+    model_id: int
+    model_name: str
+    model_version: str
+    algorithm: str
+    hyperparameters: dict[str, float]
+    features: list[str]
+    is_selected: bool
+    trained_at: datetime
+
+
+class ModelMetricRecord(BaseModel):
+    model_id: int
+    model_name: str
+    model_version: str
+    is_selected: bool
+    split_type: str
+    mae: float
+    rmse: float
+    r2: float
+
+
+class ModelEvaluationRecord(BaseModel):
+    evaluation_id: int
+    sample_id: int
+    model_id: int
+    model_name: str
+    model_version: str
+    split_type: str
+    actual_price: float
+    predicted_price: float
+    residual: float
+
+
+class ModelEvaluationsResponse(BaseModel):
+    total: int
+    limit: int
+    offset: int
+    records: list[ModelEvaluationRecord]
